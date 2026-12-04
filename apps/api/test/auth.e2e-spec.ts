@@ -52,6 +52,7 @@ describe('Auth, sessions and company setup (e2e, real PostgreSQL)', () => {
       const b = await login(t, 'ghost@tailor.test');
       expect(a.status).toBe(401); expect(b.status).toBe(401);
       expect(a.body.message).toBe(b.body.message);
+      expect(a.body).toMatchObject({ statusCode: 401, error: 'Unauthorized' });
     });
     it('locks the account after 5 failures, even for the correct password', async () => {
       for (let i = 0; i < 5; i++) await login(t, 'owner@tailor.test', 'WrongPassw0rd!');
@@ -280,7 +281,8 @@ describe('Auth, sessions and company setup (e2e, real PostgreSQL)', () => {
       const r = await t.http().get(`${API}/roles`).set(auth(owner));
       expect(r.status).toBe(200);
       expect(r.body).toHaveLength(11);
-      expect(r.body.find((x: { code: string }) => x.code === 'CASHIER').permissions).toEqual([]);
+      expect(r.body.find((x: { code: string }) => x.code === 'DELIVERY_STAFF').permissions).toEqual([]);
+      expect(r.body.find((x: { code: string }) => x.code === 'CASHIER').permissions).toEqual(['customer:create', 'customer:read']);
     });
   });
 

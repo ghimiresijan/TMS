@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { assertStrongPassword, hashPassword } from '../common/password';
 import { SUPER_ADMIN, ensureRbac } from '../rbac/catalog';
+import { ensureSystemTemplates } from '../measurements/catalog';
 import { SetupCompanyDto, UpdateCompanyDto } from './company.dto';
 
 const SETUP_LOCK = 847_221_001; // pg advisory lock id for first-run setup
@@ -42,6 +43,7 @@ export class CompanyService {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SETUP_LOCK})`; // serialise concurrent setups
       if ((await tx.company.count()) > 0) throw new ConflictException('Company is already set up');
       await ensureRbac(tx);
+      await ensureSystemTemplates(tx);
       const company = await tx.company.create({ data: dto.company });
       const role = await tx.role.findUniqueOrThrow({ where: { code: SUPER_ADMIN } });
       const admin = await tx.user.create({

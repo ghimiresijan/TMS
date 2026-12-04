@@ -1,7 +1,7 @@
 # Tailor ERP Pro
 
-Phase 1 (auth, RBAC, company setup, audit) and Phase 2 (branches, branch access, multi-branch security) complete.
-See `docs/PHASE1_REPORT.md` and `docs/PHASE2_REPORT.md` for verified status and limitations.
+Phase 1 (auth, RBAC, audit), Phase 2 (branches, multi-branch security) and Phase 3 (customers, measurements, design images) complete.
+See `docs/PHASE*_REPORT.md` for verified status and limitations.
 
 ## Run locally
 ```bash
@@ -22,4 +22,6 @@ Needs a PostgreSQL where the `tailor` role has CREATEDB (the suite drops/recreat
 ## API (all under `/api/v1`)
 POST `/company/setup` · GET/PATCH `/company` · POST `/auth/login|refresh|logout|logout-all|change-password|forgot-password|reset-password` · GET `/auth/me`
 GET/POST `/branches` · GET `/branches/mine` · GET/PATCH `/branches/:id` · POST `/branches/:id/activate|deactivate` · PUT `/users/:id/branches`
+GET/POST `/customers` (needs `X-Branch-Id`) · GET/PATCH `/customers/:id` · `/customers/:id/addresses|loyalty|designs|measurements`
+GET/POST `/measurement-templates` · GET/PATCH `/measurement-profiles/:id` · PUT `/measurement-profiles/:id/versions` · GET `.../print` · GET/DELETE `/designs/:id[/file]`
 GET/POST `/users` · GET/PATCH `/users/:id` · POST `/users/:id/activate|deactivate` · PUT `/users/:id/roles` · GET `/roles` · GET `/audit-logs` · GET `/health`

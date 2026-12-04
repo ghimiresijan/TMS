@@ -7,6 +7,7 @@ export interface AppEnv {
   refreshTtlDays: number;
   corsOrigins: string[];
   setupToken?: string;
+  uploadDir: string;
 }
 
 export function loadEnv(src: NodeJS.ProcessEnv = process.env): AppEnv {
@@ -24,6 +25,7 @@ export function loadEnv(src: NodeJS.ProcessEnv = process.env): AppEnv {
     accessTtlSeconds: Number(src.ACCESS_TOKEN_TTL_SECONDS ?? 900),
     refreshTtlDays: Number(src.REFRESH_TOKEN_TTL_DAYS ?? 14),
     setupToken: src.SETUP_TOKEN || undefined,
+    uploadDir: src.UPLOAD_DIR || './uploads',
     corsOrigins: (src.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   };
 }

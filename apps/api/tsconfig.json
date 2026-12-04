@@ -8,7 +8,7 @@
     "incremental": true, "skipLibCheck": true,
     "strict": true, "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true, "resolveJsonModule": true,
-    "types": ["node", "jest"]
+    "types": ["node", "jest", "multer"]
   },
   "include": ["src/**/*", "test/**/*", "prisma/seed.ts"]
 }

@@ -25,6 +25,11 @@ model Company {
   users         User[]
   auditLogs     AuditLog[]
   branches      Branch[]
+  counters      Counter[]
+  customers     Customer[]
+  customerDesigns CustomerDesign[]
+  measurementTemplates MeasurementTemplate[]
+  measurementProfiles  MeasurementProfile[]
 
   @@map("companies")
 }
@@ -51,6 +56,11 @@ model User {
   auditLogs    AuditLog[]
   branchAccess UserBranchAccess[]
   managedBranches Branch[] @relation("BranchManager")
+  createdCustomers Customer[] @relation("CustomerCreator")
+  loyaltyEntries LoyaltyTransaction[] @relation("LoyaltyCreator")
+  uploadedDesigns CustomerDesign[] @relation("DesignUploader")
+  createdProfiles MeasurementProfile[] @relation("ProfileCreator")
+  createdVersions MeasurementVersion[] @relation("VersionCreator")
 
   @@index([companyId])
   @@map("users")
@@ -181,6 +191,7 @@ model Branch {
   manager   User?    @relation("BranchManager", fields: [managerUserId], references: [id])
   userAccess UserBranchAccess[]
   auditLogs AuditLog[]
+  customers Customer[]
 
   @@unique([companyId, code])
   @@unique([companyId, name])
@@ -198,4 +209,165 @@ model UserBranchAccess {
   @@id([userId, branchId])
   @@index([branchId])
   @@map("user_branch_access")
+}
+
+model Counter {
+  companyId String @map("company_id") @db.Uuid
+  scope     String
+  key       String
+  value     BigInt @default(0)
+  company   Company @relation(fields: [companyId], references: [id])
+
+  @@id([companyId, scope, key])
+  @@map("counters")
+}
+
+model Customer {
+  id            String   @id @default(uuid()) @db.Uuid
+  companyId     String   @map("company_id") @db.Uuid
+  branchId      String   @map("branch_id") @db.Uuid
+  customerCode  String   @map("customer_code")
+  fullName      String   @map("full_name")
+  mobile        String
+  whatsapp      String?
+  gender        String
+  notes         String?
+  loyaltyPoints Int      @default(0) @map("loyalty_points")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdBy     String?  @map("created_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  company   Company  @relation(fields: [companyId], references: [id])
+  branch    Branch   @relation(fields: [branchId], references: [id])
+  creator   User?    @relation("CustomerCreator", fields: [createdBy], references: [id])
+  addresses CustomerAddress[]
+  loyaltyTransactions LoyaltyTransaction[]
+  designs   CustomerDesign[]
+  measurementProfiles MeasurementProfile[]
+
+  @@unique([companyId, customerCode])
+  @@unique([companyId, mobile])
+  @@index([companyId, fullName])
+  @@index([branchId])
+  @@map("customers")
+}
+
+model CustomerAddress {
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String   @map("customer_id") @db.Uuid
+  label      String?
+  line1      String
+  city       String?
+  district   String?
+  isDefault  Boolean  @default(false) @map("is_default")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("customer_addresses")
+}
+
+model LoyaltyTransaction {
+  id           String   @id @default(uuid()) @db.Uuid
+  customerId   String   @map("customer_id") @db.Uuid
+  points       Int
+  balanceAfter Int      @map("balance_after")
+  reason       String
+  reference    String?
+  createdBy    String?  @map("created_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+  customer     Customer @relation(fields: [customerId], references: [id])
+  creator      User?    @relation("LoyaltyCreator", fields: [createdBy], references: [id])
+
+  @@index([customerId, createdAt])
+  @@map("loyalty_transactions")
+}
+
+model CustomerDesign {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String   @map("company_id") @db.Uuid
+  customerId  String   @map("customer_id") @db.Uuid
+  garmentType String?  @map("garment_type")
+  title       String
+  notes       String?
+  fileKey     String   @unique @map("file_key")
+  mimeType    String   @map("mime_type")
+  sizeBytes   Int      @map("size_bytes")
+  sha256      String
+  uploadedBy  String?  @map("uploaded_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  company     Company  @relation(fields: [companyId], references: [id])
+  customer    Customer @relation(fields: [customerId], references: [id])
+  uploader    User?    @relation("DesignUploader", fields: [uploadedBy], references: [id])
+
+  @@index([customerId])
+  @@map("customer_designs")
+}
+
+model MeasurementTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  companyId   String?  @map("company_id") @db.Uuid
+  garmentType String   @map("garment_type")
+  name        String
+  fields      Json
+  isSystem    Boolean  @default(false) @map("is_system")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  company     Company? @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, garmentType])
+  @@map("measurement_templates")
+}
+
+model MeasurementProfile {
+  id             String   @id @default(uuid()) @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  customerId     String   @map("customer_id") @db.Uuid
+  garmentType    String   @map("garment_type")
+  name           String
+  isDefault      Boolean  @default(false) @map("is_default")
+  isActive       Boolean  @default(true) @map("is_active")
+  currentVersion Int      @default(0) @map("current_version")
+  createdBy      String?  @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  company        Company  @relation(fields: [companyId], references: [id])
+  customer       Customer @relation(fields: [customerId], references: [id])
+  creator        User?    @relation("ProfileCreator", fields: [createdBy], references: [id])
+  versions       MeasurementVersion[]
+
+  @@index([customerId, garmentType])
+  @@map("measurement_profiles")
+}
+
+model MeasurementVersion {
+  id        String   @id @default(uuid()) @db.Uuid
+  profileId String   @map("profile_id") @db.Uuid
+  versionNo Int      @map("version_no")
+  unit      String
+  notes     String?
+  createdBy String?  @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  profile   MeasurementProfile @relation(fields: [profileId], references: [id])
+  creator   User?    @relation("VersionCreator", fields: [createdBy], references: [id])
+  values    MeasurementValue[]
+
+  @@unique([profileId, versionNo])
+  @@map("measurement_versions")
+}
+
+model MeasurementValue {
+  versionId String  @map("version_id") @db.Uuid
+  fieldKey  String  @map("field_key")
+  label     String
+  value     Decimal @db.Decimal(6, 2)
+  isCustom  Boolean @default(false) @map("is_custom")
+  position  Int     @default(0)
+  version   MeasurementVersion @relation(fields: [versionId], references: [id])
+
+  @@id([versionId, fieldKey])
+  @@map("measurement_values")
 }
